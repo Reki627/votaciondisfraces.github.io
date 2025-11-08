@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>Votación de Grupos — Móvil</title>
+  <style>
+    :root{
+      --bg: #f6f9fb;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --accent: #06b6d4;
+      --accent-2: #7c3aed;
+      --success: #059669;
+      --danger: #ef4444;
+    }
+
+    /* MOBILE-FIRST BASE */
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{
+      margin:0; background:var(--bg); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial; -webkit-font-smoothing:antialiased;
+      color:#07203a; padding:14px; -webkit-text-size-adjust:100%;
+    }
+
+    .app {
+      max-width:420px; margin:0 auto; background:transparent; padding-bottom:30px;
+    }
+
+    /* header compact for mobile */
+    header{ display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .logo { width:46px; height:46px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:white; font-weight:700; background:linear-gradient(90deg,var(--accent),var(--accent-2)); box-shadow:0 6px 18px rgba(124,58,237,0.12); flex:0 0 46px }
+    .title { flex:1; margin-left:6px }
+    h1{font-size:16px; margin:0 0 2px 0}
+    p.lead{margin:0; font-size:12px; color:var(--muted)}
+
+    /* ENTRY OVERLAY (full-screen card on mobile) */
+    .entryOverlay{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:linear-gradient(rgba(2,6,23,0.35), rgba(2,6,23,0.25)); padding:20px; z-index:1000 }
+    .entryCard{ width:100%; max-width:420px; background:var(--card); border-radius:14px; padding:18px; box-shadow:0 12px 30px rgba(2,6,23,0.25); text-align:center }
+    .entryCard h2{margin:0 0 6px 0; font-size:18px}
+    .entryCard p{margin:0 0 14px 0; color:var(--muted); font-size:13px}
+    .entryBtns{ display:flex; gap:10px; justify-content:center; flex-direction:column }
+    .entryBtn{ padding:12px 14px; border-radius:10px; font-weight:700; border:none; cursor:pointer; font-size:15px }
+    .entryVoter{ background:transparent; border:1px solid rgba(7,32,58,0.06); color:var(--accent-2) }
+    .entryAdmin{ background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:white }
+
+    /* Panel card (stacked on mobile) */
+    .panel{ background:var(--card); border-radius:12px; padding:14px; box-shadow:0 8px 20px rgba(2,6,23,0.06); border:1px solid rgba(7,32,58,0.04); margin-bottom:12px }
+
+    .small{ font-size:12px; color:var(--muted) }
+    .input-label{ font-size:13px; color:var(--muted); margin-bottom:6px }
+    .text-input{ width:100%; padding:12px 12px; font-size:15px; border-radius:10px; border:1px solid rgba(7,32,58,0.06); }
+    .text-input:disabled{ background:#f3f4f6 }
+
+    .groups-list{ display:flex; flex-direction:column; gap:10px; margin-top:12px }
+    .group-card{ display:flex; gap:12px; align-items:center; padding:12px; border-radius:10px; background:linear-gradient(180deg,#fff,#fbfdff); border:1px solid rgba(7,32,58,0.04) }
+    .group-info{ flex:1 }
+    .group-info h3{ font-size:15px; margin:0 }
+    .group-info p{ margin:6px 0 0 0; font-size:12px; color:var(--muted) }
+    .vote-btn{ padding:10px 12px; border-radius:10px; border:none; font-weight:800; font-size:14px; cursor:pointer }
+    .vote-btn.primary{ background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:white }
+    .vote-btn[disabled]{ opacity:.55; cursor:not-allowed }
+
+    .message{ margin-top:10px; font-weight:700; color:var(--success) }
+
+    /* completed banner */
+    .completedBanner{ display:none; padding:10px; border-radius:10px; background:linear-gradient(90deg, rgba(6,182,212,0.08), rgba(124,58,237,0.06)); border:1px solid rgba(6,182,212,0.12); color:var(--accent-2); font-weight:700; margin-bottom:10px; text-align:center }
+    .completedBanner.show{ display:block }
+
+    /* admin controls compact */
+    .admin-controls{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap }
+    .admin-controls button{ flex:1; padding:10px 12px; border-radius:10px; border:none; cursor:pointer }
+    .btn-ghost{ background:white; border:1px solid rgba(7,32,58,0.06) }
+    .btn-primary{ background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:white }
+
+    .results-list{ margin-top:10px; display:flex; flex-direction:column; gap:8px }
+    .result-row{ display:flex; justify-content:space-between; font-weight:700; padding:8px; border-radius:8px; background:linear-gradient(180deg,#fff,#fbfdff); border:1px solid rgba(7,32,58,0.03) }
+
+    footer{ margin-top:10px; font-size:12px; color:var(--muted); text-align:center }
+
+    /* Tablet / Desktop tweaks */
+    @media (min-width:700px){
+      body{ padding:24px }
+      .app{ max-width:900px }
+      header{ gap:18px }
+      .entryBtns{ flex-direction:row }
+      .groups-list{ flex-direction:row; flex-wrap:wrap }
+      .group-card{ flex-direction:column; align-items:flex-start; width:48% }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application">
+    <header>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="logo" aria-hidden="true" title="Votación">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 2.5l2.5 5.56 6.14.89-4.44 4.33 1.05 6.12L12 16.9 6.75 19.44l1.05-6.12L3.36 8l6.14-.89L12 2.5z" fill="white"/>
+          </svg>
+        </div>
+        <div class="title">
+          <h1>Votación de Grupos</h1>
+          <p class="lead">6 grupos — vota solo una vez desde tu dispositivo</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="small">Modo: <strong id="currentMode">—</strong></div>
+        <button class="btn-ghost" id="btn-voter" aria-label="Entrar como votante">Votante</button>
+        <button class="btn-primary" id="btn-admin" aria-label="Entrar como administrador">Admin</button>
+      </div>
+    </header>
+
+    <!-- ENTRY OVERLAY -->
+    <div class="entryOverlay" id="entryOverlay">
+      <div class="entryCard" role="dialog" aria-modal="true">
+        <h2>Bienvenido</h2>
+        <p>Selecciona tu rol para empezar</p>
+        <div class="entryBtns">
+          <button class="entryBtn entryVoter" id="entryVoterBtn">Entrar como votante</button>
+          <button class="entryBtn entryAdmin" id="entryAdminBtn">Entrar como administrador</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VOTER PANEL -->
+    <div class="panel" id="voterPanel" style="display:none">
+      <div class="completedBanner" id="completedBanner">VOTACIÓN COMPLETADA — se ha alcanzado el límite de 12 votos</div>
+      <label class="input-label" for="voterName">Tu identificador (nombre o email)</label>
+      <input id="voterName" class="text-input" placeholder="Escribe tu nombre..." autocomplete="off" />
+      <div class="small" style="margin-top:8px">Tu identificador quedará bloqueado en este dispositivo tras votar.</div>
+
+      <div class="groups-list" id="groupsGrid"></div>
+
+      <div id="voterMessage" class="message" aria-live="polite"></div>
+    </div>
+
+    <!-- ADMIN PANEL -->
+    <div class="panel" id="adminPanel" style="display:none">
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="adminPass" class="text-input" type="password" placeholder="Introduce la contraseña" />
+        <button id="adminLoginBtn" class="btn-ghost">Entrar</button>
+        <button id="adminLogoutBtn" class="btn-ghost" style="display:none">Salir</button>
+      </div>
+
+      <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="small">Total votos</div>
+          <div style="font-weight:800;font-size:20px" id="totalVotesDisplay">—</div>
+        </div>
+        <div style="text-align:right">
+          <div class="small">Acciones</div>
+          <div class="admin-controls">
+            <button id="toggleResultsBtn" class="btn-primary" disabled>Mostrar</button>
+            <button id="resetBtn" class="btn-ghost" disabled>Reiniciar</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="small" style="font-weight:700;margin-bottom:8px">Grupos (editar si estás autenticado)</div>
+        <div id="adminGroupsList"></div>
+      </div>
+
+      <div class="results-list" id="resultsArea" style="display:none; margin-top:12px">
+        <div style="font-weight:700">Resultados</div>
+        <div id="resultsList"></div>
+      </div>
+
+      <div id="adminMsg" class="small" style="margin-top:10px;color:var(--muted)">Introduce la contraseña para ver y gestionar los votos.</div>
+    </div>
+
+    <footer></footer>
+  </div>
+
+<script>
+  const STORAGE_GROUPS = 'voting_groups_v1';
+  const STORAGE_USERS = 'voting_users_v1';
+  const STORAGE_LOCK = 'voting_locked_user_v1';
+  const ADMIN_PASSWORD = '4537';
+  const VOTE_LIMIT = 12;
+
+  const DEFAULT_GROUPS = [
+    { id: 0, name: "Andrea & Iker", members: ["Andrea","Iker"], votes: 0 },
+    { id: 1, name: "Aitor & Carla", members: ["Aitor","Carla"], votes: 0 },
+    { id: 2, name: "David & Estela", members: ["David","Estela"], votes: 0 },
+    { id: 3, name: "Jorge & Natalia", members: ["Jorge","Natalia"], votes: 0 },
+    { id: 4, name: "Laura, Iván & Diego", members: ["Laura","Iván","Diego"], votes: 0 },
+    { id: 5, name: "Adrián", members: ["Adrián"], votes: 0 },
+  ];
+
+  let groups = [];
+  let usersVoted = {};
+  let lockedUser = '';
+  let mode = null;
+  let adminAuthenticated = false;
+  let showResults = false;
+
+  const entryOverlay = document.getElementById('entryOverlay');
+  const entryVoterBtn = document.getElementById('entryVoterBtn');
+  const entryAdminBtn = document.getElementById('entryAdminBtn');
+  const btnVoter = document.getElementById('btn-voter');
+  const btnAdmin = document.getElementById('btn-admin');
+
+  const voterPanel = document.getElementById('voterPanel');
+  const adminPanel = document.getElementById('adminPanel');
+  const currentMode = document.getElementById('currentMode');
+  const groupsGrid = document.getElementById('groupsGrid');
+  const voterNameInput = document.getElementById('voterName');
+  const voterMessage = document.getElementById('voterMessage');
+  const completedBanner = document.getElementById('completedBanner');
+
+  const adminPassInput = document.getElementById('adminPass');
+  const adminLoginBtn = document.getElementById('adminLoginBtn');
+  const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+  const totalVotesDisplay = document.getElementById('totalVotesDisplay');
+  const adminGroupsList = document.getElementById('adminGroupsList');
+  const toggleResultsBtn = document.getElementById('toggleResultsBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const resultsArea = document.getElementById('resultsArea');
+  const resultsList = document.getElementById('resultsList');
+  const adminMsg = document.getElementById('adminMsg');
+
+  function loadState(){
+    try { groups = JSON.parse(localStorage.getItem(STORAGE_GROUPS)) || DEFAULT_GROUPS.slice(); } catch(e){ groups = DEFAULT_GROUPS.slice(); }
+    try { usersVoted = JSON.parse(localStorage.getItem(STORAGE_USERS)) || {}; } catch(e){ usersVoted = {}; }
+    lockedUser = localStorage.getItem(STORAGE_LOCK) || '';
+  }
+  function saveState(){ localStorage.setItem(STORAGE_GROUPS, JSON.stringify(groups)); localStorage.setItem(STORAGE_USERS, JSON.stringify(usersVoted)); if(lockedUser) localStorage.setItem(STORAGE_LOCK, lockedUser); }
+
+  entryVoterBtn.addEventListener('click', ()=> { entryOverlay.style.display = 'none'; setMode('voter'); });
+  entryAdminBtn.addEventListener('click', ()=> { entryOverlay.style.display = 'none'; setMode('admin'); adminPassInput.focus(); });
+  btnVoter.addEventListener('click', ()=> { setMode('voter'); window.scrollTo({top:0,behavior:'smooth'}); });
+  btnAdmin.addEventListener('click', ()=> { setMode('admin'); adminPassInput.focus(); window.scrollTo({top:0,behavior:'smooth'}); });
+
+  function setMode(m){ mode=m; currentMode.textContent = mode === 'voter' ? 'Votante' : 'Administrador'; voterPanel.style.display = mode==='voter' ? 'block' : 'none'; adminPanel.style.display = mode==='admin' ? 'block' : 'none'; voterMessage.textContent=''; adminMsg.textContent = adminAuthenticated ? 'Autenticado como administrador.' : 'Introduce la contraseña para ver y gestionar los votos.'; render(); }
+
+  function totalVotes(){ return groups.reduce((s,g)=>s+(g.votes||0),0); }
+
+  function render(){ renderVoter(); renderAdmin(); }
+
+  function renderVoter(){
+    const total = totalVotes();
+    completedBanner.classList.toggle('show', total >= VOTE_LIMIT);
+
+    groupsGrid.innerHTML = '';
+    voterNameInput.disabled = Boolean(lockedUser);
+    if(lockedUser) voterNameInput.value = lockedUser;
+
+    groups.forEach(g => {
+      const item = document.createElement('div'); item.className='group-card';
+      const info = document.createElement('div'); info.className='group-info';
+      const h = document.createElement('h3'); h.textContent = g.name; info.appendChild(h);
+      const p = document.createElement('p'); p.className='small'; p.textContent = 'Miembros: ' + g.members.join(', '); info.appendChild(p);
+
+      const btn = document.createElement('button'); btn.className='vote-btn primary'; btn.textContent='Votar';
+      const curName = (voterNameInput.value||'').trim();
+      const userHasVoted = (curName && usersVoted[curName] !== undefined) || Boolean(lockedUser);
+      btn.disabled = userHasVoted || (total >= VOTE_LIMIT);
+      btn.onclick = ()=> handleVote(g.id);
+
+      item.appendChild(info); item.appendChild(btn);
+      groupsGrid.appendChild(item);
+    });
+  }
+
+  function renderAdmin(){
+    totalVotesDisplay.textContent = adminAuthenticated ? totalVotes() : '—';
+    adminGroupsList.innerHTML = '';
+    groups.forEach(g => {
+      const row = document.createElement('div'); row.style.display='flex'; row.style.gap='8px'; row.style.alignItems='center'; row.style.marginBottom='8px';
+      if(adminAuthenticated){ const input=document.createElement('input'); input.value=g.name; input.className='text-input'; input.onchange=(e)=>{ g.name=e.target.value; saveState(); render(); }; input.style.flex='1'; row.appendChild(input); }
+      else { const div=document.createElement('div'); div.textContent=g.name; div.style.flex='1'; div.style.fontWeight='700'; row.appendChild(div); }
+      const span=document.createElement('div'); span.textContent = adminAuthenticated ? (g.votes||0) : '—'; span.style.fontWeight='800'; row.appendChild(span);
+      adminGroupsList.appendChild(row);
+    });
+
+    toggleResultsBtn.disabled = !adminAuthenticated; resetBtn.disabled = !adminAuthenticated;
+    if(showResults && adminAuthenticated){ resultsArea.style.display='block'; resultsList.innerHTML=''; groups.forEach(g=>{ const r=document.createElement('div'); r.className='result-row'; r.innerHTML=`<div>${escapeHtml(g.name)}</div><div>${g.votes||0}</div>`; resultsList.appendChild(r); }); }
+    else { resultsArea.style.display='none'; resultsList.innerHTML=''; }
+  }
+
+  function handleVote(groupId){ const before = totalVotes(); if(before >= VOTE_LIMIT){ showVoterMessage('La votación ya está completada — se han alcanzado 12 votos.', false); return; } const name=(voterNameInput.value||'').trim(); if(!name){ showVoterMessage('Introduce tu identificador antes de votar.', false); return; } if(usersVoted[name] !== undefined){ lockedUser=name; localStorage.setItem(STORAGE_LOCK, lockedUser); showVoterMessage('Ya has votado con este identificador.', false); render(); return; } const g=groups.find(x=>x.id===groupId); if(!g) return; g.votes=(g.votes||0)+1; usersVoted[name]=groupId; lockedUser=name; saveState(); const after=totalVotes(); if(after>=VOTE_LIMIT) showVoterMessage('✅ Gracias — tu voto ha sido registrado. Límite alcanzado: votación completada.', true); else showVoterMessage('✅ Gracias — tu voto ha sido registrado y tu identificador ha quedado bloqueado.', true); voterNameInput.disabled=true; render(); }
+
+  function showVoterMessage(msg, positive){ voterMessage.textContent=msg; voterMessage.style.color = positive ? 'var(--success)' : 'var(--danger)'; if(positive) setTimeout(()=>{ voterMessage.textContent=''; },5000); }
+
+  function handleAdminLogin(){ const p = adminPassInput.value||''; if(p===ADMIN_PASSWORD){ adminAuthenticated=true; adminLoginBtn.style.display='none'; adminLogoutBtn.style.display='inline-block'; adminMsg.textContent='Autenticado.'; adminMsg.style.color='var(--success)'; saveState(); render(); } else { adminAuthenticated=false; adminMsg.textContent='Contraseña incorrecta.'; adminMsg.style.color='var(--danger)'; } adminPassInput.value=''; }
+  function handleAdminLogout(){ adminAuthenticated=false; adminLoginBtn.style.display=''; adminLogoutBtn.style.display='none'; adminMsg.textContent='Sesión cerrada.'; adminMsg.style.color='var(--muted)'; showResults=false; render(); }
+  function toggleResults(){ if(!adminAuthenticated){ adminMsg.textContent='Introduce la contraseña para ver los resultados.'; return; } showResults=!showResults; toggleResultsBtn.textContent = showResults ? 'Ocultar' : 'Mostrar'; render(); }
+  function resetAllVotes(){ if(!adminAuthenticated) return; if(!confirm('¿Seguro que quieres reiniciar todos los votos?')) return; groups.forEach(g=>g.votes=0); usersVoted={}; lockedUser=''; localStorage.removeItem(STORAGE_LOCK); saveState(); showResults=false; render(); }
+
+  function escapeHtml(s){ return String(s).replace(/[&<>\"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m])); }
+
+  entryVoterBtn.addEventListener('click', ()=> { entryOverlay.style.display='none'; setMode('voter'); });
+  entryAdminBtn.addEventListener('click', ()=> { entryOverlay.style.display='none'; setMode('admin'); adminPassInput.focus(); });
+  btnVoter.addEventListener('click', ()=> { setMode('voter'); window.scrollTo({top:0,behavior:'smooth'}); });
+  btnAdmin.addEventListener('click', ()=> { setMode('admin'); adminPassInput.focus(); window.scrollTo({top:0,behavior:'smooth'}); });
+  adminLoginBtn.addEventListener('click', handleAdminLogin);
+  adminLogoutBtn.addEventListener('click', handleAdminLogout);
+  toggleResultsBtn.addEventListener('click', toggleResults);
+  resetBtn.addEventListener('click', resetAllVotes);
+  voterNameInput.addEventListener('input', ()=>{ if(mode==='voter') renderVoter(); });
+
+  loadState(); if(lockedUser) voterNameInput.value = lockedUser; entryOverlay.style.display='flex'; voterPanel.style.display='none'; adminPanel.style.display='none';
+</script>
+</body>
+</html>
